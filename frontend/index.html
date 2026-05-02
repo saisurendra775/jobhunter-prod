@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>JobHunter — Sai & Seema</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@700;800&display=swap');
+
+:root {
+  --bg:     #030a12;
+  --card:   #060f1c;
+  --b:      #0b1e33;
+  --cyan:   #00e5ff;
+  --green:  #00ff88;
+  --amber:  #ffb300;
+  --red:    #ff3d5a;
+  --purple: #c77dff;
+  --muted:  #8ab0c8;
+  --dim:    #1a3a55;
+  --mono:   'JetBrains Mono', monospace;
+  --head:   'Syne', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--muted);font-family:var(--mono);font-size:13px;line-height:1.6;min-height:100vh;}
+
+/* ── setup overlay ── */
+#setup-overlay{
+  position:fixed;inset:0;z-index:1000;
+  background:#020810ee;
+  backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+.setup-box{
+  background:var(--card);border:1px solid var(--b);border-radius:16px;
+  padding:36px 32px;max-width:520px;width:100%;
+  box-shadow:0 0 60px #00e5ff08;
+}
+.setup-title{font-family:var(--head);font-size:22px;font-weight:800;
+  background:linear-gradient(90deg,var(--cyan),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:6px;}
+.setup-sub{font-size:10px;color:var(--dim);letter-spacing:2px;margin-bottom:24px;}
+.setup-label{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:5px;display:block;}
+.setup-input{
+  width:100%;background:#040c18;border:1px solid var(--b);border-radius:7px;
+  color:#d0e8f8;padding:10px 14px;font-family:var(--mono);font-size:12px;
+  outline:none;transition:border .2s;margin-bottom:16px;
+}
+.setup-input:focus{border-color:var(--cyan);}
+.setup-hint{font-size:10px;color:#1a4060;margin-top:-12px;margin-bottom:16px;}
+.setup-btn{
+  width:100%;padding:12px;border-radius:8px;border:1.5px solid var(--cyan);
+  background:linear-gradient(135deg,#00e5ff18,#00e5ff08);color:var(--cyan);
+  font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:2px;
+  cursor:pointer;transition:all .2s;
+}
+.setup-btn:hover{box-shadow:0 0 20px #00e5ff33;}
+.setup-error{color:var(--red);font-size:11px;margin-top:10px;display:none;}
+
+/* ── header ── */
+header{
+  text-align:center;padding:30px 20px 20px;
+  border-bottom:1px solid var(--b);
+  background:radial-gradient(ellipse 70% 60% at 50% 0%,#00e5ff06,transparent);
+}
+.htag{font-size:10px;letter-spacing:5px;color:var(--cyan);opacity:.6;margin-bottom:6px;}
+h1{font-family:var(--head);font-size:clamp(24px,5vw,42px);font-weight:800;letter-spacing:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hsub{font-size:10px;color:#1a3a50;letter-spacing:3px;margin-top:4px;}
+.api-tag{font-size:9px;color:#0a2535;letter-spacing:1px;margin-top:8px;}
+#api-url-show{color:#1a4060;font-size:9px;}
+
+/* ── statusbar ── */
+#statusbar{
+  display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:center;
+  padding:9px 20px;background:#040c16;border-bottom:1px solid var(--b);font-size:11px;
+}
+.stat{display:flex;align-items:center;gap:6px;}
+.dot{width:7px;height:7px;border-radius:50%;}
+.dot-g{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;}
+.dot-a{background:var(--amber);}
+.dot-d{background:#0b2535;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.countdown span{color:var(--amber);font-weight:700;}
+
+/* ── layout ── */
+main{max-width:1380px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:840px){main{grid-template-columns:1fr;}}
+.full{grid-column:1/-1;}
+
+/* ── panel ── */
+.panel{background:var(--card);border:1px solid var(--b);border-radius:12px;overflow:hidden;}
+.phead{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--b);background:#050d18;}
+.pdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.ptitle{font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:2px;flex:1;}
+.pbadge{font-size:10px;padding:3px 10px;border-radius:20px;font-family:var(--mono);letter-spacing:1px;}
+.pbody{padding:16px 18px;}
+
+/* ── meta grid ── */
+.pmeta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.ml{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;}
+.mv{font-size:12px;color:#c8e0f0;margin-top:2px;}
+
+/* ── skills ── */
+.stags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;}
+.stag{font-size:10px;padding:3px 9px;border-radius:4px;border:1px solid;letter-spacing:.5px;}
+
+/* ── edit section ── */
+.etoggle{font-size:10px;letter-spacing:2px;cursor:pointer;background:none;border:none;
+  padding:5px 0;font-family:var(--mono);display:flex;align-items:center;gap:6px;}
+.etoggle:hover{opacity:.8;}
+.esec{display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--b);}
+.esec.open{display:block;}
+.flbl{display:block;font-size:9px;letter-spacing:2px;color:var(--dim);
+  text-transform:uppercase;margin-bottom:4px;margin-top:10px;}
+.finp,.fsel,.ftxt{
+  width:100%;background:#040c18;border:1px solid var(--b);border-radius:6px;
+  color:var(--muted);padding:7px 11px;font-family:var(--mono);font-size:12px;
+  outline:none;transition:border .2s;
+}
+.finp:focus,.fsel:focus,.ftxt:focus{border-color:var(--amber);}
+.ftxt{resize:vertical;min-height:58px;}
+.fsel option{background:#040c18;}
+
+/* ── buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:7px;
+  border:1.5px solid;font-family:var(--mono);font-size:11px;font-weight:600;
+  letter-spacing:1.5px;cursor:pointer;background:transparent;transition:all .17s;}
+.btn:hover{filter:brightness(1.2);}
+.btn:disabled{opacity:.3;cursor:not-allowed;}
+.bc{color:var(--cyan);border-color:var(--cyan);}
+.bg{color:var(--green);border-color:var(--green);}
+.ba{color:var(--amber);border-color:var(--amber);}
+.bp{color:var(--purple);border-color:var(--purple);}
+.br{color:var(--red);border-color:var(--red);}
+.brow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+
+/* ── filter ── */
+.fbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0;}
+.fchip{font-size:10px;padding:4px 12px;border-radius:20px;border:1px solid var(--b);
+  color:#2a5570;cursor:pointer;font-family:var(--mono);background:transparent;transition:all .15s;}
+.fchip.active{border-color:var(--cyan);color:var(--cyan);}
+
+/* ── job cards ── */
+.jlist{display:flex;flex-direction:column;gap:7px;margin-top:6px;}
+.jcard{background:#040c18;border:1px solid var(--b);border-radius:8px;
+  overflow:hidden;cursor:pointer;transition:border-color .18s;}
+.jcard:hover{border-color:#1a3f60;}
+.jcard.open{border-color:var(--cyan);}
+.jtop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 14px;}
+.jt{color:#d0e8f8;font-size:12px;font-weight:600;margin-bottom:3px;}
+.jc{color:#2a5070;font-size:11px;}
+.jr{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+.src{font-size:9px;padding:2px 8px;border-radius:3px;letter-spacing:1px;font-weight:700;}
+.sal{font-size:10px;color:var(--green);font-weight:700;}
+.jdet{display:none;padding:0 14px 13px;border-top:1px solid var(--b);}
+.jdet.open{display:block;}
+.drow{display:flex;gap:8px;align-items:baseline;margin-top:8px;}
+.dk{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;width:78px;flex-shrink:0;}
+.dv{font-size:11px;color:#8ab0c8;}
+.rtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;}
+.rtag{font-size:9px;padding:2px 7px;border-radius:3px;background:#060f1c;border:1px solid #0b1e2f;color:#3a6070;}
+.abtn{
+  display:inline-flex;align-items:center;gap:6px;margin-top:11px;
+  padding:8px 20px;background:linear-gradient(135deg,#00ff8820,#00e5ff10);
+  border:1.5px solid var(--green);border-radius:6px;color:var(--green);
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:2px;
+  text-decoration:none;box-shadow:0 0 14px #00ff8828;transition:filter .2s;
+}
+.abtn:hover{filter:brightness(1.2);}
+.empty{text-align:center;padding:38px 20px;color:#0f2535;font-size:12px;letter-spacing:1px;}
+
+/* ── log ── */
+.logbox{
+  background:#020810;border:1px solid var(--b);border-radius:8px;
+  padding:12px 14px;max-height:220px;overflow-y:auto;
+  font-size:10px;line-height:1.8;
+}
+.ll{color:#0f2535;}
+.ll.lnew{color:#00cc66;}
+.ll.lscan{color:#1a5070;font-weight:600;}
+.ll.lwarn{color:#996600;}
+.ll.lerr{color:var(--red);}
+.logbox::-webkit-scrollbar{width:4px;}
+.logbox::-webkit-scrollbar-track{background:#020810;}
+.logbox::-webkit-scrollbar-thumb{background:var(--b);border-radius:2px;}
+
+/* source colours */
+.src-ln {background:#005a8a22;color:#1a90d8;border:1px solid #005a8a55;}
+.src-nk {background:#6b002022;color:#e04060;border:1px solid #6b002055;}
+.src-id {background:#00336622;color:#4090ff;border:1px solid #00336655;}
+.src-rm {background:#00660022;color:#00cc44;border:1px solid #00660055;}
+.src-ab {background:#33006622;color:#aa44ff;border:1px solid #33006655;}
+.src-is {background:#66330022;color:#ffaa33;border:1px solid #66330055;}
+.src-gd {background:#00663322;color:#00ffaa;border:1px solid #00663355;}
+.src-tj {background:#33330022;color:#dddd44;border:1px solid #33330055;}
+.src-fw {background:#00333322;color:#00cccc;border:1px solid #00333355;}
+.src-xx {background:#1a1a2e;color:#8888aa;border:1px solid #33334455;}
+
+/* toast */
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:#0a1e30;border:1px solid var(--cyan);color:var(--cyan);
+  padding:10px 22px;border-radius:8px;font-size:11px;letter-spacing:1.5px;
+  opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;
+}
+#toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<!-- ── Setup overlay (enter Render URL once) ── -->
+<div id="setup-overlay">
+  <div class="setup-box">
+    <div class="setup-title">JobHunter Setup</div>
+    <div class="setup-sub">ONE-TIME CONFIGURATION · SAVED IN BROWSER</div>
+
+    <label class="setup-label">Your Render.com Backend URL</label>
+    <input class="setup-input" id="api-input"
+      placeholder="https://jobhunter-api.onrender.com"
+      autocomplete="off" spellcheck="false"/>
+    <div class="setup-hint">
+      Paste the URL from your Render.com dashboard. No trailing slash.
+    </div>
+
+    <button class="setup-btn" onclick="saveSetup()">⚡ CONNECT & START</button>
+    <div class="setup-error" id="setup-err"></div>
+
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--b);font-size:10px;color:#0a2030;line-height:1.8;">
+      Don't have a backend yet?<br/>
+      → Deploy backend folder to <b style="color:#1a4060">Render.com</b> first<br/>
+      → Copy the URL it gives you<br/>
+      → Paste it above and click Connect
+    </div>
+  </div>
+</div>
+
+<!-- ── Header ── -->
+<header>
+  <div class="htag">⚡ VERCEL FRONTEND · RENDER BACKEND · 100% FREE</div>
+  <h1>JOB HUNTER</h1>
+  <div class="hsub">SAI SURENDRA & SEEMA KOUSAR · HYDERABAD · SCANS EVERY 5 MIN</div>
+  <div class="api-tag">API: <span id="api-url-show">—</span>
+    <button onclick="resetSetup()" style="margin-left:10px;background:none;border:none;color:#1a3050;font-size:9px;cursor:pointer;font-family:var(--mono);letter-spacing:1px;">CHANGE</button>
+  </div>
+</header>
+
+<!-- ── Status bar ── -->
+<div id="statusbar">
+  <div class="stat"><div class="dot dot-d" id="dot"></div><span id="s-status">Connecting...</span></div>
+  <div class="stat"><div class="dot dot-d"></div><span>Last scan: <b id="s-last">—</b></span></div>
+  <div class="stat"><div class="dot dot-a"></div><span>Next: <span class="countdown"><span id="s-cd">—</span></span></span></div>
+  <div class="stat"><div class="dot dot-d"></div><span>Scans: <b id="s-cnt">0</b></span></div>
+  <button class="btn bc" style="padding:5px 13px;font-size:10px;" onclick="scanNow()">⚡ SCAN NOW</button>
+  <button class="btn bg" style="padding:5px 13px;font-size:10px;" onclick="dlLog()">↓ LOG</button>
+  <button class="btn ba" style="padding:5px 13px;font-size:10px;" onclick="dlJson()">↓ JSON</button>
+</div>
+
+<!-- ── Main ── -->
+<main>
+
+  <!-- Profile A -->
+  <div class="panel" id="panel-a">
+    <div class="phead">
+      <div class="pdot" style="background:var(--cyan);box-shadow:0 0 10px var(--cyan);"></div>
+      <div class="ptitle">PROFILE A — SAI SURENDRA</div>
+      <div class="pbadge" id="badge-a" style="border:1px solid #00e5ff44;color:var(--cyan);background:#00e5ff08;">0 jobs</div>
+    </div>
+    <div class="pbody">
+      <div class="pmeta" id="meta-a"></div>
+      <div class="stags" id="stags-a"></div>
+      <button class="etoggle bc" onclick="toggleEdit('a')">✏ <span id="etl-a">EDIT PROFILE</span></button>
+      <div class="esec" id="esec-a">
+        <label class="flbl">Full Name</label><input class="finp" id="a-name"/>
+        <label class="flbl">Current / Target Role</label><input class="finp" id="a-role"/>
+        <label class="flbl">Skills (comma separated)</label><textarea class="ftxt" id="a-skills"></textarea>
+        <label class="flbl">Target Job Titles (comma separated)</label><textarea class="ftxt" id="a-targets"></textarea>
+        <label class="flbl">Experience Type</label>
+        <select class="fsel" id="a-exptype">
+          <option value="experienced">Experienced</option>
+          <option value="fresher">Fresher</option>
+        </select>
+        <label class="flbl">Experience Duration</label><input class="finp" id="a-exp" placeholder="7 months"/>
+        <label class="flbl">Location</label><input class="finp" id="a-loc" placeholder="Hyderabad"/>
+        <label class="flbl">Expected Salary</label><input class="finp" id="a-sal" placeholder="3-6 LPA"/>
+        <div class="brow">
+          <button class="btn bc" onclick="saveProfile('A')">💾 SAVE & RESCAN</button>
+          <button class="btn br" onclick="resetForm('a')">↺ RESET FORM</button>
+        </div>
+      </div>
+      <div class="fbar" id="fbar-a"></div>
+      <div class="jlist" id="jobs-a"><div class="empty">⟳ Connecting to backend…</div></div>
+    </div>
+  </div>
+
+  <!-- Profile B -->
+  <div class="panel" id="panel-b">
+    <div class="phead">
+      <div class="pdot" style="background:var(--purple);box-shadow:0 0 10px var(--purple);"></div>
+      <div class="ptitle">PROFILE B — SEEMA KOUSAR</div>
+      <div class="pbadge" id="badge-b" style="border:1px solid #c77dff44;color:var(--purple);background:#c77dff08;">0 jobs</div>
+    </div>
+    <div class="pbody">
+      <div class="pmeta" id="meta-b"></div>
+      <div class="stags" id="stags-b"></div>
+      <button class="etoggle bp" onclick="toggleEdit('b')">✏ <span id="etl-b">EDIT PROFILE</span></button>
+      <div class="esec" id="esec-b">
+        <label class="flbl">Full Name</label><input class="finp" id="b-name"/>
+        <label class="flbl">Current / Target Role</label><input class="finp" id="b-role"/>
+        <label class="flbl">Skills (comma separated)</label><textarea class="ftxt" id="b-skills"></textarea>
+        <label class="flbl">Target Job Titles (comma separated)</label><textarea class="ftxt" id="b-targets"></textarea>
+        <label class="flbl">Experience Type</label>
+        <select class="fsel" id="b-exptype">
+          <option value="fresher">Fresher</option>
+          <option value="experienced">Experienced</option>
+        </select>
+        <label class="flbl">Experience Duration</label><input class="finp" id="b-exp" placeholder="Fresher"/>
+        <label class="flbl">Location</label><input class="finp" id="b-loc" placeholder="Hyderabad"/>
+        <label class="flbl">Expected Salary</label><input class="finp" id="b-sal" placeholder="3-5 LPA"/>
+        <div class="brow">
+          <button class="btn bp" onclick="saveProfile('B')">💾 SAVE & RESCAN</button>
+          <button class="btn br" onclick="resetForm('b')">↺ RESET FORM</button>
+        </div>
+      </div>
+      <div class="fbar" id="fbar-b"></div>
+      <div class="jlist" id="jobs-b"><div class="empty">⟳ Connecting to backend…</div></div>
+    </div>
+  </div>
+
+  <!-- Live Log -->
+  <div class="panel full">
+    <div class="phead">
+      <div class="pdot" style="background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;"></div>
+      <div class="ptitle">LIVE LOG — jobs.log</div>
+      <div style="font-size:10px;color:var(--dim);letter-spacing:1px;">refreshes every 10s</div>
+    </div>
+    <div class="pbody">
+      <div class="logbox" id="logbox"><div style="color:#0a2030;">Waiting for logs...</div></div>
+    </div>
+  </div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ── Config ───────────────────────────────────────────────────────────────────
+const STORE_KEY = "jh_api_url";
+let API = "";
+let nextScanTime = null;
+let activeFilter = {A:"", B:""};
+let formDirty = {a: false, b: false};
+
+function getAPI() { return localStorage.getItem(STORE_KEY) || ""; }
+
+function saveSetup() {
+  const val = document.getElementById("api-input").value.trim().replace(/\/+$/,"");
+  if (!val.startsWith("http")) {
+    const e = document.getElementById("setup-err");
+    e.textContent = "Must start with https://";
+    e.style.display = "block";
+    return;
+  }
+  localStorage.setItem(STORE_KEY, val);
+  API = val;
+  document.getElementById("setup-overlay").style.display = "none";
+  document.getElementById("api-url-show").textContent = val;
+  toast("Connected to " + val);
+  refreshAll();
+}
+
+function resetSetup() {
+  localStorage.removeItem(STORE_KEY);
+  location.reload();
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+window.addEventListener("DOMContentLoaded", () => {
+  API = getAPI();
+  if (API) {
+    document.getElementById("setup-overlay").style.display = "none";
+    document.getElementById("api-url-show").textContent = API;
+    refreshAll();
+  } else {
+    const saved = localStorage.getItem(STORE_KEY);
+    if (saved) document.getElementById("api-input").value = saved;
+  }
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+// ── Countdown ────────────────────────────────────────────────────────────────
+setInterval(() => {
+  if (!nextScanTime) return;
+  const s = Math.max(0, Math.round((nextScanTime - Date.now())/1000));
+  const m = Math.floor(s/60);
+  document.getElementById("s-cd").textContent = `${m}:${String(s%60).padStart(2,"0")}`;
+}, 1000);
+
+// ── Status ────────────────────────────────────────────────────────────────────
+async function fetchStatus() {
+  try {
+    const r = await fetch(`${API}/api/status`);
+    const d = await r.json();
+    document.getElementById("s-last").textContent  = d.last_scan  || "—";
+    document.getElementById("s-cnt").textContent   = d.scan_count || 0;
+    document.getElementById("s-status").textContent= "Online · scanning every 5 min";
+    const dot = document.getElementById("dot");
+    dot.className = "dot dot-g";
+    if (d.next_scan && d.next_scan !== "N/A") nextScanTime = new Date(d.next_scan);
+    for (const pid of ["A","B"]) {
+      const p = d.profiles[pid];
+      renderMeta(pid, p);
+      renderSkills(pid, p);
+      prefillForm(pid, p);
+      document.getElementById(`badge-${pid.toLowerCase()}`).textContent = `${p.job_count} jobs`;
+    }
+  } catch(e) {
+    document.getElementById("s-status").textContent = "⚠ Cannot reach backend";
+  }
+}
+
+function renderMeta(pid, p) {
+  document.getElementById(`meta-${pid.toLowerCase()}`).innerHTML = `
+    <div><div class="ml">Name</div><div class="mv">${p.name||"—"}</div></div>
+    <div><div class="ml">Role</div><div class="mv">${p.role||"—"}</div></div>
+    <div><div class="ml">Experience</div><div class="mv">${p.experience||"—"}</div></div>
+    <div><div class="ml">Location</div><div class="mv">${p.location||"—"}</div></div>
+    <div><div class="ml">Salary Target</div><div class="mv">${p.salary_expectation||"—"}</div></div>
+    <div><div class="ml">Type</div><div class="mv">${p.experience_type==="fresher"?"🟢 Fresher":"🔵 Experienced"}</div></div>
+  `;
+}
+
+function renderSkills(pid, p) {
+  const color = pid==="A" ? "var(--cyan)" : "var(--purple)";
+  document.getElementById(`stags-${pid.toLowerCase()}`).innerHTML =
+    (p.skills||[]).map(s=>`<span class="stag" style="border-color:${color}44;color:${color};background:${color}08">${s}</span>`).join("");
+}
+
+function prefillForm(pid, p) {
+  const l = pid.toLowerCase();
+  if (formDirty[l]) return;
+  document.getElementById(`${l}-name`).value    = p.name||"";
+  document.getElementById(`${l}-role`).value    = p.role||"";
+  document.getElementById(`${l}-skills`).value  = (p.skills||[]).join(", ");
+  document.getElementById(`${l}-targets`).value = (p.target_roles||[]).join(", ");
+  document.getElementById(`${l}-exptype`).value = p.experience_type||"experienced";
+  document.getElementById(`${l}-exp`).value     = p.experience||"";
+  document.getElementById(`${l}-loc`).value     = p.location||"";
+  document.getElementById(`${l}-sal`).value     = p.salary_expectation||"";
+}
+
+// ── Jobs ──────────────────────────────────────────────────────────────────────
+async function fetchJobs(pid) {
+  const src = activeFilter[pid];
+  const url = `${API}/api/jobs/${pid}` + (src ? `?source=${encodeURIComponent(src)}` : "");
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    renderJobs(pid, d.jobs||[]);
+    renderFilters(pid, d.jobs||[]);
+  } catch(e) {}
+}
+
+function srcClass(src) {
+  return {LinkedIn:"src-ln",Naukri:"src-nk",Indeed:"src-id",Remotive:"src-rm",
+    Arbeitnow:"src-ab",Internshala:"src-is",Glassdoor:"src-gd",TimesJobs:"src-tj",FindWork:"src-fw"}[src] || "src-xx";
+}
+
+function renderFilters(pid, jobs) {
+  const srcs = [...new Set(jobs.map(j=>j.source))].filter(Boolean);
+  let html = `<button class="fchip ${activeFilter[pid]===''?'active':''}" onclick="setFilter('${pid}','')">All (${jobs.length})</button>`;
+  for (const s of srcs) {
+    const cnt = jobs.filter(j=>j.source===s).length;
+    html += `<button class="fchip ${activeFilter[pid]===s?'active':''}" onclick="setFilter('${pid}','${s}')">${s} (${cnt})</button>`;
+  }
+  document.getElementById(`fbar-${pid.toLowerCase()}`).innerHTML = html;
+}
+
+function setFilter(pid, src) {
+  activeFilter[pid] = src;
+  fetchJobs(pid);
+}
+
+function renderJobs(pid, jobs) {
+  const el = document.getElementById(`jobs-${pid.toLowerCase()}`);
+  if (!jobs.length) {
+    el.innerHTML = `<div class="empty">No jobs yet — scan running every 5 min</div>`;
+    return;
+  }
+  el.innerHTML = jobs.map(j => `
+    <div class="jcard" id="jc-${j.id}" onclick="toggle('${j.id}')">
+      <div class="jtop">
+        <div>
+          <div class="jt">${esc(j.title)}</div>
+          <div class="jc">${esc(j.company)}${j.location?" · "+esc(j.location):""}</div>
+        </div>
+        <div class="jr">
+          <span class="src ${srcClass(j.source)}">${j.source}</span>
+          ${j.salary?`<span class="sal">${esc(j.salary)}</span>`:""}
+          <span style="font-size:9px;color:#0f2535;">${j.posted||""}</span>
+        </div>
+      </div>
+      <div class="jdet" id="jd-${j.id}">
+        ${j.experience?`<div class="drow"><div class="dk">Experience</div><div class="dv">${esc(j.experience)}</div></div>`:""}
+        ${j.salary?`<div class="drow"><div class="dk">Salary</div><div class="dv">${esc(j.salary)}</div></div>`:""}
+        ${j.description?`<div class="drow"><div class="dk">About</div><div class="dv">${esc(j.description)}</div></div>`:""}
+        ${(j.requirements||[]).length?`
+          <div class="drow"><div class="dk">Skills</div>
+          <div><div class="rtags">${(j.requirements||[]).map(r=>`<span class="rtag">${esc(r)}</span>`).join("")}</div></div></div>`:""}
+        <a class="abtn" href="${j.apply_link}" target="_blank" rel="noopener">⚡ APPLY NOW →</a>
+      </div>
+    </div>`).join("");
+}
+
+function toggle(id) {
+  const card = document.getElementById(`jc-${id}`);
+  const det  = document.getElementById(`jd-${id}`);
+  const open = det.classList.toggle("open");
+  card.classList.toggle("open", open);
+}
+
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ── Log ───────────────────────────────────────────────────────────────────────
+async function fetchLog() {
+  try {
+    const r = await fetch(`${API}/api/log?lines=100`);
+    const d = await r.json();
+    const box = document.getElementById("logbox");
+    box.innerHTML = [...(d.lines||[])].reverse().map(line => {
+      let cls = "ll";
+      if (line.includes("✦ NEW")) cls += " lnew";
+      else if (line.includes("SCAN #")) cls += " lscan";
+      else if (line.includes("[WARN]")) cls += " lwarn";
+      else if (line.includes("[ERROR]")) cls += " lerr";
+      return `<div class="${cls}">${esc(line)}</div>`;
+    }).join("");
+  } catch(e) {}
+}
+
+// ── Edit ─────────────────────────────────────────────────────────────────────
+function toggleEdit(pid) {
+  const sec = document.getElementById(`esec-${pid}`);
+  const lbl = document.getElementById(`etl-${pid}`);
+  const open = sec.classList.toggle("open");
+  lbl.textContent = open ? "CLOSE EDITOR" : "EDIT PROFILE";
+}
+
+async function saveProfile(pid) {
+  const l = pid.toLowerCase();
+  formDirty[l] = false;
+  const body = {
+    profile:            pid,
+    name:               document.getElementById(`${l}-name`).value,
+    role:               document.getElementById(`${l}-role`).value,
+    skills:             document.getElementById(`${l}-skills`).value,
+    target_roles:       document.getElementById(`${l}-targets`).value,
+    experience_type:    document.getElementById(`${l}-exptype`).value,
+    experience:         document.getElementById(`${l}-exp`).value,
+    location:           document.getElementById(`${l}-loc`).value,
+    salary_expectation: document.getElementById(`${l}-sal`).value,
+  };
+  await fetch(`${API}/api/update_profile`, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(body)
+  });
+  toast(`Profile ${pid} saved — rescanning…`);
+  setTimeout(refreshAll, 3000);
+}
+
+function resetForm(pid) {
+  formDirty[pid] = false;
+  const keys = ["name","role","skills","targets","exptype","exp","loc","sal"];
+  keys.forEach(k => { const el = document.getElementById(`${pid}-${k}`); if(el) el.value = ""; });
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+async function scanNow() {
+  await fetch(`${API}/api/scan_now`, {method:"POST"});
+  toast("Scan triggered — results in ~10s");
+  setTimeout(refreshAll, 5000);
+}
+function dlLog()  { window.open(`${API}/api/download_log`,  "_blank"); }
+function dlJson() { window.open(`${API}/api/download_json`, "_blank"); }
+
+// ── Poll loop ─────────────────────────────────────────────────────────────────
+async function refreshAll() {
+  if (!API) return;
+  await fetchStatus();
+  await fetchJobs("A");
+  await fetchJobs("B");
+  await fetchLog();
+}
+
+setInterval(() => { if(API) refreshAll(); }, 10000);
+</script>
+</body>
+</html>
